@@ -268,6 +268,7 @@ const QuestsStore = findStoreLazy("QuestsStore");
 // Fallback: em versoes recentes o displayName muda; a source base.js
 // localizava o store pelo metodo getQuest. findByPropsLazy ja esta importado.
 const QuestsStoreFallback = findByPropsLazy("getQuest");
+const QuestsStoreFallback2 = findByPropsLazy("getQuests");
 const RunningGameStore = findStoreLazy("RunningGameStore");
 const ApplicationStreamingStore = findStoreLazy("ApplicationStreamingStore");
 const ChannelStore = findStoreLazy("ChannelStore");
@@ -276,12 +277,22 @@ const API = findByPropsLazy("get", "post");
 
 /** Diagnostico: mostra no console quais stores o Discord conseguiu resolver. */
 function diagnosticar(): void {
-    const check = (nome: string, valor: unknown): void => {
-        const ok = valor != null;
-        console.log(`[AutoMissions] ${ok ? "OK" : "FALHOU"}: ${nome}`);
+    // Toca a propriedade "quests" de verdade: um proxyLazy nao resolvido
+    // parece nao-nulo, mas lanca ao ser acessado.
+    const checkQuests = (nome: string, store: unknown): void => {
+        try {
+            const fonte = (store as { quests?: unknown } | null)?.quests;
+            console.log(`[AutoMissions] ${fonte ? "OK" : "VAZIO"}: ${nome}`);
+        } catch (err) {
+            console.log(`[AutoMissions] FALHOU: ${nome} -> ${String(err)}`);
+        }
     };
-    check("QuestsStore (findStoreLazy)", QuestsStore);
-    check("QuestsStoreFallback (getQuest)", QuestsStoreFallback);
+    const check = (nome: string, valor: unknown): void => {
+        console.log(`[AutoMissions] ${valor != null ? "OK" : "FALHOU"}: ${nome}`);
+    };
+    checkQuests("QuestsStore (findStoreLazy)", QuestsStore);
+    checkQuests("QuestsStoreFallback (getQuest)", QuestsStoreFallback);
+    checkQuests("QuestsStoreFallback2 (getQuests)", QuestsStoreFallback2);
     check("RunningGameStore", RunningGameStore);
     check("ApplicationStreamingStore", ApplicationStreamingStore);
     check("ChannelStore", ChannelStore);
@@ -307,13 +318,34 @@ let jobRunning = false;
 let fila: Quest[] = [];
 
 function getQuests(): Quest[] {
-    try {
-        // QuestsStore.quests é um Map<string, Quest> no Discord (ver base.js).
-        // Tenta o store principal e, se falhar, o fallback localizado por getQuest.
-        const principal = (QuestsStore as unknown as { quests?: unknown }).quests;
-        const alternativo = (QuestsStoreFallback as unknown as { quests?: unknown }).quests;
-        const fonte = principal ?? alternativo;
-        if (!fonte) return [];
+    // Cada store e tentado isoladamente: um proxyLazy nao resolvido lanca
+    // "Reflect.get called on non-object" ao acessar uma propriedade, e isso
+    // nao pode impedir os fallbacks seguintes.
+    const candidatos: Array<[string, unknown]> = [
+        ["QuestsStore (findStoreLazy)", QuestsStore],
+        ["getQuest", QuestsStoreFallback],
+        ["getQuests", QuestsStoreFallback2],
+    ];
+
+    for (const [nome, candidato] of candidatos) {
+        let fonte: unknown = null;
+        try {
+            fonte = (candidato as { quests?: unknown } | null)?.quests ?? null;
+        } catch (err) {
+            store.log(`Falha ao resolver ${nome}: ${String(err)}`);
+            continue;
+        }
+
+        // Alguns stores expoem getQuests() em vez da propriedade quests
+        if (!fonte) {
+            try {
+                const getter = (candidato as { getQuests?: () => unknown } | null)?.getQuests;
+                if (typeof getter === "function") fonte = getter.call(candidato);
+            } catch (err) {
+                store.log(`Falha em getQuests() de ${nome}: ${String(err)}`);
+            }
+        }
+        if (!fonte) continue;
 
         let todas: Quest[] = [];
         if (fonte instanceof Map) {
@@ -325,11 +357,20 @@ function getQuests(): Quest[] {
                 (q): q is Quest => typeof q === "object" && q !== null
             );
         }
-        return todas;
-    } catch (err) {
-        store.log(`Erro ao ler QuestsStore: ${String(err)}`);
-        return [];
+        const tipo = fonte instanceof Map ? "Map" : Array.isArray(fonte) ? "Array" : typeof fonte;
+        const tamanho = fonte instanceof Map
+            ? fonte.size
+            : Array.isArray(fonte)
+                ? fonte.length
+                : typeof fonte === "object" && fonte !== null
+                    ? Object.keys(fonte as object).length
+                    : 0;
+        store.log(`${nome}: tipo=${tipo}, entradas=${tamanho}, quests=${todas.length}`);
+        if (todas.length > 0) return todas;
     }
+
+    store.log("Nenhum store de quests forneceu dados.");
+    return [];
 }
 
 /** Quest elegível: inscrita, não concluída, não expirada e com task suportada. */
@@ -809,6 +850,9 @@ async function doJob(): Promise<void> {
         if (fila.length === 0) {
             store.log("Você não tem nenhuma missão incompleta!");
             store.update({ currentQuest: null });
+            // O QuestsStore pode ser populado depois do startup. Sem esse
+            // retry a fila pararia para sempre se a quest chegasse mais tarde.
+            if (!abort) setTimeout(() => void doJob(), 30_000);
             return;
         }
 

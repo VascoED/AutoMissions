@@ -77,16 +77,62 @@ function Get-InstalacoesDiscord {
             $conteudo = Get-Content $asar -Raw -ErrorAction SilentlyContinue
             if ($conteudo -match 'require\("([^"]+patcher\.js)"\)') {
                 $patcher = $Matches[1] -replace '\\\\', '\'
+                $distDir = Split-Path $patcher -Parent
                 $resultados += [pscustomobject]@{
-                    Patcher = $patcher
-                    Dist    = Split-Path $patcher -Parent
-                    App     = $app.Name
-                    Base    = (Split-Path $base -Leaf)
+                    Patcher   = $patcher
+                    Dist      = $distDir
+                    UserData  = Split-Path $distDir -Parent
+                    App       = $app.Name
+                    Base      = (Split-Path $base -Leaf)
                 }
             }
         }
     }
     return $resultados
+}
+
+# Plugins novos vem desabilitados nesta versao do Vencord:
+# e preciso criar/forcar plugins.AutoMissions.enabled = true no settings.json.
+function Habilitar-Plugin($userData) {
+    $settings = Join-Path $userData "settings\settings.json"
+    if (-not (Test-Path $settings)) {
+        Warn "settings.json nao encontrado em $settings - habilite o plugin manualmente."
+        return
+    }
+    $raw = Get-Content $settings -Raw -ErrorAction SilentlyContinue
+    if (-not $raw) { Warn "settings.json vazio - nao foi possivel habilitar."; return }
+
+    if ($raw -match '"AutoMissions"\s*:\s*\{\s*"enabled"\s*:\s*true') {
+        Ok "AutoMissions ja estava habilitado."
+        return
+    }
+    if ($raw -match '"AutoMissions"\s*:\s*\{') {
+        $novo = $raw -replace '("AutoMissions"\s*:\s*\{\s*"enabled"\s*:\s*)false', '${1}true'
+        if ($novo -ne $raw) {
+            [System.IO.File]::WriteAllText($settings, $novo, [System.Text.UTF8Encoding]::new($false))
+            Ok "AutoMissions habilitado nas configuracoes do Vencord."
+            return
+        }
+        Warn "entrada do AutoMissions existe, mas nao foi possivel altera-la."
+        return
+    }
+
+    $novo = $raw -replace '"plugins"\s*:\s*\{', '"plugins": { "AutoMissions": { "enabled": true },'
+    if ($novo -eq $raw) { Warn "nao foi possivel localizar o objeto plugins no settings.json."; return }
+    [System.IO.File]::WriteAllText($settings, $novo, [System.Text.UTF8Encoding]::new($false))
+    Ok "AutoMissions habilitado nas configuracoes do Vencord."
+}
+
+function Desabilitar-Plugin($userData) {
+    $settings = Join-Path $userData "settings\settings.json"
+    if (-not (Test-Path $settings)) { return }
+    $raw = Get-Content $settings -Raw -ErrorAction SilentlyContinue
+    if (-not $raw) { return }
+    $novo = $raw -replace '("AutoMissions"\s*:\s*\{\s*"enabled"\s*:\s*)true', '${1}false'
+    if ($novo -ne $raw) {
+        [System.IO.File]::WriteAllText($settings, $novo, [System.Text.UTF8Encoding]::new($false))
+        Ok "AutoMissions desabilitado nas configuracoes do Vencord."
+    }
 }
 
 function Sincronizar-Instalacao($repoDist) {
@@ -123,6 +169,7 @@ function Sincronizar-Instalacao($repoDist) {
             }
         }
         Ok "Bundle sincronizado em $destinoDist"
+        Habilitar-Plugin $inst.UserData
         $renderer = Join-Path $destinoDist "renderer.js"
         if ((Select-String -Path $renderer -Pattern "AutoMissions" -Quiet)) {
             Ok "Confirmado: AutoMissions esta no renderer.js do Discord."
@@ -157,6 +204,7 @@ if ($Uninstall) {
         Pop-Location
     }
     Sincronizar-Instalacao (Join-Path $BASE_DIR "dist")
+    foreach ($inst in (Get-InstalacoesDiscord)) { Desabilitar-Plugin $inst.UserData }
     Ok "Desinstalacao concluida. Reinicie o Discord."
     exit 0
 }

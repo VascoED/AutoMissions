@@ -28,6 +28,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ### Fixed
 
 - Causa raiz de "plugin não aparece no Discord" corrigida: o script agora detecta o caminho real do Vencord lendo o `app.asar` do Discord (ex.: `%APPDATA%\Vencord\dist`) e copia o bundle compilado para lá
+- Plugin novo vinha desabilitado: o script agora força `plugins.AutoMissions.enabled = true` no `settings.json` do Vencord
+- `findStoreLazy("QuestsStore")` falha nesta versão do Discord (`Reflect.get called on non-object`): fallbacks isolados por store via `getQuest` / `getQuests`, com diagnóstico no console
+- `QuestsStore` é populado após o startup: a fila agora tenta novamente a cada 30 s em vez de parar para sempre
 - Aviso para reiniciar **todos** os processos do Discord após instalar/desinstalar
 
 - `setup.ps1`: corrigido erro de parsing causado por emojis em UTF-8 sem BOM no Windows PowerShell 5.1
