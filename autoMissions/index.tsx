@@ -18,7 +18,7 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { DataStore } from "@api/index";
-import { Button } from "@components/Button";
+import { Button, LinkButton } from "@components/Button";
 import { Flex } from "@components/Flex";
 import { FluxDispatcher, React, useEffect, useState } from "@webpack/common";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
@@ -972,6 +972,7 @@ export function DashboardModal({ rootProps }: { rootProps: ModalRootProps }): Re
         <ModalRoot {...rootProps} size={ModalSize.MEDIUM}>
             <ModalHeader>AutoMissions — Dashboard</ModalHeader>
             <ModalContent>
+                <CabecalhoAutor />
                 <FormSection>
                     <FormTitle>Status</FormTitle>
                     <StatusLinha stats={stats} />
@@ -1021,11 +1022,36 @@ export function DashboardModal({ rootProps }: { rootProps: ModalRootProps }): Re
     );
 }
 
+/** Link do repositório e avatar do autor (PyTao). */
+const AUTOR_AVATAR = "https://avatars.githubusercontent.com/u/352389315?v=4&size=64";
+const AUTOR_GITHUB = "https://github.com/VascoED/AutoMissions";
+
+function CabecalhoAutor(): React.ReactElement {
+    return (
+        <Flex gap={12} style={{ alignItems: "center", marginBottom: 12 }}>
+            <img
+                src={AUTOR_AVATAR}
+                alt="Avatar do PyTao"
+                width={40}
+                height={40}
+                style={{ borderRadius: "50%" }}
+            />
+            <div>
+                <FormText style={{ margin: 0 }}>Feito por PyTao</FormText>
+                <LinkButton href={AUTOR_GITHUB} variant="link" size="small">
+                    GitHub do autor
+                </LinkButton>
+            </div>
+        </Flex>
+    );
+}
+
 export function SettingsPanel(): React.ReactElement {
     const stats = useStats();
 
     return (
         <>
+            <CabecalhoAutor />
             <FormTitle>AutoMissions</FormTitle>
             <FormText>Conclui automaticamente as missões (Quests) do Discord com dashboard integrado.</FormText>
 
