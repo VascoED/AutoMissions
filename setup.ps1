@@ -61,6 +61,77 @@ function TestarEspaco($caminho, [int]$minimoGB) {
 
 TestarEspaco $SCRIPT_DIR 2 | Out-Null
 
+# --- Descobre onde o Discord realmente carrega o Vencord ---------------------
+# O app.asar e um stub que contem: require(".../dist/patcher.js").
+# O instalador do Vencord pode copiar o dist para %APPDATA%\Vencord\dist,
+# enquanto `pnpm build` escreve em <repo>\dist. Sem sincronizar, o Discord
+# continua usando o bundle antigo e o plugin nunca aparece.
+function Get-InstalacoesDiscord {
+    $resultados = @()
+    $bases = @("$env:LOCALAPPDATA\Discord", "$env:LOCALAPPDATA\DiscordPTB", "$env:LOCALAPPDATA\DiscordCanary")
+    foreach ($base in $bases) {
+        if (-not (Test-Path $base)) { continue }
+        foreach ($app in (Get-ChildItem $base -Directory -Filter "app-*" -ErrorAction SilentlyContinue)) {
+            $asar = Join-Path $app.FullName "resources\app.asar"
+            if (-not (Test-Path $asar)) { continue }
+            $conteudo = Get-Content $asar -Raw -ErrorAction SilentlyContinue
+            if ($conteudo -match 'require\("([^"]+patcher\.js)"\)') {
+                $patcher = $Matches[1] -replace '\\\\', '\'
+                $resultados += [pscustomobject]@{
+                    Patcher = $patcher
+                    Dist    = Split-Path $patcher -Parent
+                    App     = $app.Name
+                    Base    = (Split-Path $base -Leaf)
+                }
+            }
+        }
+    }
+    return $resultados
+}
+
+function Sincronizar-Instalacao($repoDist) {
+    $instalacoes = Get-InstalacoesDiscord
+    if (-not $instalacoes) {
+        Warn "nenhuma instalacao do Discord com Vencord foi encontrada - pulando sincronizacao."
+        return
+    }
+    foreach ($inst in $instalacoes) {
+        $destinoDist = $inst.Dist
+        Say "Discord detectado: $($inst.Base) / $($inst.App)"
+        Say "Destino do Vencord: $destinoDist"
+        if (-not (Test-Path $destinoDist)) {
+            Warn "diretorio nao existe: $destinoDist"
+            continue
+        }
+        if ((Resolve-Path $destinoDist).Path -eq (Resolve-Path $repoDist).Path) {
+            Ok "Destino ja e o proprio repo (dev install) - nada a copiar."
+            continue
+        }
+        $arquivos = @(
+            "patcher.js", "patcher.js.LEGAL.txt", "patcher.js.map",
+            "preload.js", "preload.js.map",
+            "renderer.js", "renderer.css", "renderer.js.LEGAL.txt", "renderer.js.map", "renderer.css.map",
+            "vencordDesktopMain.js", "vencordDesktopMain.js.LEGAL.txt", "vencordDesktopMain.js.map",
+            "vencordDesktopPreload.js", "vencordDesktopPreload.js.map",
+            "vencordDesktopRenderer.js", "vencordDesktopRenderer.css", "vencordDesktopRenderer.js.LEGAL.txt",
+            "vencordDesktopRenderer.js.map", "vencordDesktopRenderer.css.map"
+        )
+        foreach ($arquivo in $arquivos) {
+            $origem = Join-Path $repoDist $arquivo
+            if (Test-Path $origem) {
+                Copy-Item -Force $origem (Join-Path $destinoDist $arquivo)
+            }
+        }
+        Ok "Bundle sincronizado em $destinoDist"
+        $renderer = Join-Path $destinoDist "renderer.js"
+        if ((Select-String -Path $renderer -Pattern "AutoMissions" -Quiet)) {
+            Ok "Confirmado: AutoMissions esta no renderer.js do Discord."
+        } else {
+            Warn "AutoMissions NAO apareceu no renderer.js - verifique o build."
+        }
+    }
+}
+
 # --- Desinstalacao -----------------------------------------------------------
 if ($Uninstall) {
     Say "Modo DESINSTALACAO"
@@ -85,6 +156,7 @@ if ($Uninstall) {
     } finally {
         Pop-Location
     }
+    Sincronizar-Instalacao (Join-Path $BASE_DIR "dist")
     Ok "Desinstalacao concluida. Reinicie o Discord."
     exit 0
 }
@@ -174,5 +246,9 @@ try {
     Pop-Location
 }
 
+# IMPORTANTE: copiar o bundle para onde o Discord realmente le
+Sincronizar-Instalacao (Join-Path $BASE_DIR "dist")
+
 Ok "Pronto! Inicie $Plataforma e ative o plugin AutoMissions."
+Warn "Reinicie o Discord completely (todos os processos) para carregar o novo bundle."
 Warn "Abra o console (Ctrl+Shift+I) e procure por [AutoMissions] para diagnosticar."

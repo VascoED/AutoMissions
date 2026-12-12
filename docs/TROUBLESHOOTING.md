@@ -2,7 +2,8 @@
 
 | Problema | Causa provável | Solução |
 | --- | --- | --- |
-| `findStoreLazy` retorna `undefined` | Versão antiga do Vencord ou mudança interna no Discord | Atualize o Vencord (`git pull` na raiz dele) e rode `pnpm build` novamente |
+| Plugin compila mas não aparece no Discord | O `pnpm build` escreve em `<repo>/dist`, mas o Discord carrega o Vencord de `%APPDATA%\Vencord\dist` (o `app.asar` aponta para lá) | Rode o `setup.ps1`/`setup.sh` atualizado: ele lê o `app.asar`, detecta o caminho real e sincroniza o bundle. Depois reinicie **todos** os processos do Discord |
+| `findStoreLazy` retorna `undefined` | Versão antiga do Vencord ou mudança interna no Discord | Atualize o Vencord (`git pull` na raiz dele) e rode `pnpm build` novamente. Use também o fallback `getQuest` e o diagnóstico no console |
 | `PLAY_ON_DESKTOP` não progride | Plugin rodando no navegador em vez do app desktop | Use o aplicativo desktop do Discord; no navegador a quest é pulada com aviso no log |
 | Build falha com erro de tipo | Dependências do Vencord desatualizadas ou cache sujo | Rode `pnpm install && pnpm build` na raiz do Vencord |
 | Plugin não aparece na lista | Caminho errado ou build não executado | Verifique se existe `src/userplugins/autoMissions/index.tsx` no Vencord e rode `pnpm build` |

@@ -27,6 +27,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Fixed
 
+- Causa raiz de "plugin não aparece no Discord" corrigida: o script agora detecta o caminho real do Vencord lendo o `app.asar` do Discord (ex.: `%APPDATA%\Vencord\dist`) e copia o bundle compilado para lá
+- Aviso para reiniciar **todos** os processos do Discord após instalar/desinstalar
+
 - `setup.ps1`: corrigido erro de parsing causado por emojis em UTF-8 sem BOM no Windows PowerShell 5.1
 - `setup.ps1`/`setup.sh`: correção da leitura da versão do Node.js no Windows
 - Build do Vencord: imports de React/hooks migrados de `react` para `@webpack/common` (ban-imports)
