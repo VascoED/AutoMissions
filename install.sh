@@ -26,8 +26,11 @@ fail() { printf '%b\n' "${VERMELHO}ERRO: $1${SEM_COR}" >&2; exit 1; }
 
 testar_node() {
     if ! command -v node >/dev/null 2>&1; then return 1; fi
-    local major
-    major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" || return 1
+    # `node --version` e mais robusto que `node -p` (escape de aspas).
+    local versao
+    versao="$(node --version 2>/dev/null)" || return 1
+    local major="${versao#v}"
+    major="${major%%.*}"
     [ "$major" -ge 18 ] 2>/dev/null
 }
 
@@ -51,8 +54,6 @@ instalar_node() {
     fi
     ok "Node.js instalado. Versao: $(node --version 2>/dev/null || echo 'reinicie o terminal')"
 }
-
-if ! testar_node; then instalar_node; fi
 
 baixar_repo() {
     say "Baixando Auto Missions..."
@@ -104,6 +105,9 @@ case "$platOp" in
     3) plataforma="CoreBypass" ;;
     *) fail "Opcao invalida: $platOp" ;;
 esac
+
+# Node so e necessario para Vencord/BetterCord (CoreBypass e puro JS do core).
+if [ "$plataforma" != "CoreBypass" ] && ! testar_node; then instalar_node; fi
 
 case "$acao" in
     1) baixar_repo ;;

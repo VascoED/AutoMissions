@@ -56,8 +56,13 @@ function Testar-Node {
     $node = Get-Command node -ErrorAction SilentlyContinue
     if (-not $node) { return $false }
     try {
-        $major = [int]((node -p "process.versions.node.split('.')[0]"))
-        return ($major -ge 18)
+        # `node --version` e mais robusto que `node -p` (aspas variam entre
+        # PowerShell 5.1 e 7). Ex.: "v24.21.0" -> 24.
+        $versao = (& node --version 2>$null | Out-String).Trim()
+        if ($versao -match 'v?(\d+)\.') {
+            return ([int]$Matches[1] -ge 18)
+        }
+        return $false
     } catch {
         return $false
     }
@@ -94,8 +99,6 @@ function Instalar-Node {
     Ok "Instalador do Node.js concluido. Reinicie o terminal se node nao for encontrado."
 }
 
-if (-not (Testar-Node)) { Instalar-Node }
-
 # --- Menu de acao -------------------------------------------------------------
 Write-Host ""
 Write-Host "=== Auto Missions - instalador online ===" -ForegroundColor Cyan
@@ -122,6 +125,9 @@ switch ($platOp) {
     "3" { $plataforma = "CoreBypass" }
     default { Fail "Opcao invalida: $platOp" }
 }
+
+# Node so e necessario para Vencord/BetterCord (o CoreBypass e puro JS do core).
+if ($plataforma -ne "CoreBypass" -and -not (Testar-Node)) { Instalar-Node }
 
 switch ($acao) {
     "1" { Baixar-Repo }
