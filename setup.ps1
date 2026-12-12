@@ -1,51 +1,72 @@
-# AutoMissions — script de instalação automática (Windows)
-# Feito por PyTao — GPL-3.0
+# AutoMissions - script de instalacao automatica (Windows)
+# Feito por PyTao - GPL-3.0
+# Uso: powershell -ExecutionPolicy Bypass -File setup.ps1 [-Plataforma Vencord|BetterCord]
+
+param(
+    [ValidateSet("Vencord", "BetterCord")]
+    [string]$Plataforma = "Vencord"
+)
 
 $ErrorActionPreference = "Stop"
 
+# Forca UTF-8 na leitura/escrita para evitar problemas com acentos no Windows PowerShell 5.1
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
 $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
-$VENCORD_DIR = if ($env:VENCORD_DIR) { $env:VENCORD_DIR } else { "../Vencord" }
 
 function Say($msg)   { Write-Host $msg -ForegroundColor Yellow }
 function Ok($msg)    { Write-Host $msg -ForegroundColor Green }
-function Fail($msg)  { Write-Host "❌ Erro: $msg" -ForegroundColor Red; exit 1 }
+function Fail($msg)  { Write-Host "ERRO: $msg" -ForegroundColor Red; exit 1 }
 
-Say "🔍 Verificando pré-requisitos..."
+# Define o diretorio alvo e a URL conforme a plataforma escolhida
+if ($Plataforma -eq "BetterCord") {
+    $BASE_DIR = if ($env:BETTERCORD_DIR) { $env:BETTERCORD_DIR } else { "../BetterCord" }
+    $REPO_URL = "https://github.com/BetterCord/BetterCord.git"
+    $PASTA_PLUGIN = "src/userplugins/autoMissions"
+} else {
+    $BASE_DIR = if ($env:VENCORD_DIR) { $env:VENCORD_DIR } else { "../Vencord" }
+    $REPO_URL = "https://github.com/Vendicated/Vencord.git"
+    $PASTA_PLUGIN = "src/userplugins/autoMissions"
+}
+
+Say "Plataforma selecionada: $Plataforma"
+Say "Verificando pre-requisitos..."
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Fail "git não encontrado. Instale o git e tente novamente."
+    Fail "git nao encontrado. Instale o git e tente novamente."
 }
-Ok "✅ git encontrado."
+Ok "git encontrado."
 
 $node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { Fail "node não encontrado. Instale o Node.js 18 ou superior." }
+if (-not $node) { Fail "node nao encontrado. Instale o Node.js 18 ou superior." }
 
-$nodeMajor = [int]((node -p 'process.versions.node.split(".")[0]'))
+$nodeMajor = [int]((node -p "process.versions.node.split('.')[0]"))
 if ($nodeMajor -lt 18) {
-    Fail "Node.js $nodeMajor detectado. É necessário Node.js >= 18."
+    Fail "Node.js $nodeMajor detectado. E necessario Node.js >= 18."
 }
-Ok "✅ Node.js $(node --version) encontrado."
+Ok "Node.js $(node --version) encontrado."
 
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
-    Say "📦 pnpm não encontrado — ativando via corepack..."
+    Say "pnpm nao encontrado - ativando via corepack..."
     $corepack = Get-Command corepack -ErrorAction SilentlyContinue
-    if (-not $corepack) { Fail "corepack não encontrado. Instale: npm i -g pnpm" }
+    if (-not $corepack) { Fail "corepack nao encontrado. Instale: npm i -g pnpm" }
     corepack enable
-    if ($LASTEXITCODE -ne 0) { Fail "Não foi possível ativar o corepack." }
+    if ($LASTEXITCODE -ne 0) { Fail "Nao foi possivel ativar o corepack." }
     corepack prepare pnpm@latest --activate
 }
-Ok "✅ pnpm $(pnpm --version) encontrado."
+Ok "pnpm $(pnpm --version) encontrado."
 
-if (-not (Test-Path $VENCORD_DIR)) {
-    Say "⬇️  Clonando Vencord em $VENCORD_DIR..."
-    git clone --depth 1 https://github.com/Vendicated/Vencord.git $VENCORD_DIR
-    if ($LASTEXITCODE -ne 0) { Fail "Falha ao clonar o Vencord." }
+if (-not (Test-Path $BASE_DIR)) {
+    Say "Clonando $Plataforma em $BASE_DIR..."
+    git clone --depth 1 $REPO_URL $BASE_DIR
+    if ($LASTEXITCODE -ne 0) { Fail "Falha ao clonar $Plataforma." }
 } else {
-    Say "📁 Vencord já existe em $VENCORD_DIR."
+    Say "$Plataforma ja existe em $BASE_DIR."
 }
 
-Say "📦 Instalando dependências do Vencord..."
-Push-Location $VENCORD_DIR
+Say "Instalando dependencias de $Plataforma..."
+Push-Location $BASE_DIR
 try {
     pnpm install
     if ($LASTEXITCODE -ne 0) { Fail "pnpm install falhou." }
@@ -53,16 +74,22 @@ try {
     Pop-Location
 }
 
-$DESTINO = Join-Path $VENCORD_DIR "src/userplugins/autoMissions"
-Say "📋 Copiando plugin para $DESTINO..."
+$DESTINO = Join-Path $BASE_DIR $PASTA_PLUGIN
+Say "Copiando plugin para $DESTINO..."
 if (Test-Path $DESTINO) { Remove-Item -Recurse -Force $DESTINO }
 $destinoPai = Split-Path -Parent $DESTINO
 if (-not (Test-Path $destinoPai)) { New-Item -ItemType Directory -Force -Path $destinoPai | Out-Null }
 Copy-Item -Recurse -Force (Join-Path $SCRIPT_DIR "autoMissions") $DESTINO
 if (-not (Test-Path $DESTINO)) { Fail "Falha ao copiar o plugin." }
 
-Say "🔨 Compilando Vencord..."
-Push-Location $VENCORD_DIR
+# BetterCord tambem precisa do adaptador de console (source/base.js) disponibilizado
+if ($Plataforma -eq "BetterCord") {
+    Say "Copiando adaptador de console para docs/source..."
+    Copy-Item -Force (Join-Path $SCRIPT_DIR "source\base.js") (Join-Path $BASE_DIR "base.js")
+}
+
+Say "Compilando $Plataforma..."
+Push-Location $BASE_DIR
 try {
     pnpm build
     if ($LASTEXITCODE -ne 0) { Fail "pnpm build falhou. Veja docs/TROUBLESHOOTING.md." }
@@ -70,4 +97,4 @@ try {
     Pop-Location
 }
 
-Ok "✅ Pronto! Inicie o Vencord e ative o plugin AutoMissions."
+Ok "Pronto! Inicie $Plataforma e ative o plugin AutoMissions."
