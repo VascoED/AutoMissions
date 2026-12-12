@@ -37,6 +37,22 @@ bash setup.sh
 bash setup.sh BetterCord
 ```
 
+### Desinstalar
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Uninstall
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord -Uninstall
+```
+
+```bash
+bash setup.sh uninstall
+bash setup.sh BetterCord uninstall
+```
+
+A desinstalação remove `src/userplugins/autoMissions` e recompila o mod para aplicar a mudança.
+
+> O script **verifica o espaço livre em disco** antes de clonar/compilar. Abaixo de 1 GB ele aborta; entre 1 e 2 GB ele avisa. Também avisa se a versão do `pnpm` diferir da pedida pelo projeto, se o plugin já estiver instalado (será substituído) e sobre os Termos de Serviço do Discord.
+
 O script irá:
 
 1. Verificar `git`, `node >= 18` e `pnpm` (ativando `corepack` se necessário)

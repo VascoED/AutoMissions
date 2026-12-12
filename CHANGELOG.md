@@ -17,6 +17,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Documentação de instalação e solução de problemas em `docs/`
 - Separação explícita das três plataformas: Vencord, BetterCord e injeção via console (`source/base.js`)
 
+### Added
+
+- Verificação de espaço livre em disco nos scripts (aborta abaixo de 1 GB, avisa abaixo de 2 GB)
+- Avisos reforçados: ToS do Discord, versão do pnpm divergente, plugin já instalado e diagnóstico via console
+- Opção de desinstalação: `-Uninstall` (Windows) / `uninstall` (Linux/macOS), remove o plugin e recompila o mod
+- Diagnóstico no `start()` mostrando no console quais stores do Discord foram resolvidos
+- Fallback do `QuestsStore` via `getQuest` (igual à source original) caso o `displayName` mude
+
 ### Fixed
 
 - `setup.ps1`: corrigido erro de parsing causado por emojis em UTF-8 sem BOM no Windows PowerShell 5.1

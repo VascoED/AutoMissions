@@ -40,6 +40,18 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 bash setup.sh
 ```
 
+### Desinstalar
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Uninstall
+```
+
+```bash
+bash setup.sh uninstall
+```
+
+O script verifica espaço em disco, emite avisos (ToS, versão do pnpm, plugin já instalado) e oferece desinstalação com recompilação do mod.
+
 ### Manual
 
 1. Clone https://github.com/VascoED/AutoMissions.git

@@ -265,11 +265,30 @@ function savePersisted(): void {
 /* -------------------------------------------------------------------------- */
 
 const QuestsStore = findStoreLazy("QuestsStore");
+// Fallback: em versoes recentes o displayName muda; a source base.js
+// localizava o store pelo metodo getQuest. findByPropsLazy ja esta importado.
+const QuestsStoreFallback = findByPropsLazy("getQuest");
 const RunningGameStore = findStoreLazy("RunningGameStore");
 const ApplicationStreamingStore = findStoreLazy("ApplicationStreamingStore");
 const ChannelStore = findStoreLazy("ChannelStore");
 const GuildChannelStore = findStoreLazy("GuildChannelStore");
 const API = findByPropsLazy("get", "post");
+
+/** Diagnostico: mostra no console quais stores o Discord conseguiu resolver. */
+function diagnosticar(): void {
+    const check = (nome: string, valor: unknown): void => {
+        const ok = valor != null;
+        console.log(`[AutoMissions] ${ok ? "OK" : "FALHOU"}: ${nome}`);
+    };
+    check("QuestsStore (findStoreLazy)", QuestsStore);
+    check("QuestsStoreFallback (getQuest)", QuestsStoreFallback);
+    check("RunningGameStore", RunningGameStore);
+    check("ApplicationStreamingStore", ApplicationStreamingStore);
+    check("ChannelStore", ChannelStore);
+    check("GuildChannelStore", GuildChannelStore);
+    check("API (get/post)", API);
+    console.log("[AutoMissions] Ambiente desktop:", emDesktop());
+}
 
 /* -------------------------------------------------------------------------- */
 /* 6. getQuests() + doJob() com as 5 tasks                                     */
@@ -290,7 +309,10 @@ let fila: Quest[] = [];
 function getQuests(): Quest[] {
     try {
         // QuestsStore.quests é um Map<string, Quest> no Discord (ver base.js).
-        const fonte = (QuestsStore as unknown as { quests?: unknown }).quests;
+        // Tenta o store principal e, se falhar, o fallback localizado por getQuest.
+        const principal = (QuestsStore as unknown as { quests?: unknown }).quests;
+        const alternativo = (QuestsStoreFallback as unknown as { quests?: unknown }).quests;
+        const fonte = principal ?? alternativo;
         if (!fonte) return [];
 
         let todas: Quest[] = [];
@@ -1004,6 +1026,7 @@ export default definePlugin({
     start() {
         loadPersisted();
         store.log("Plugin carregado.");
+        diagnosticar();
         store.update({ running: false });
         // Aguarda o Discord carregar os stores antes de começar
         setTimeout(startJobs, 3000);
