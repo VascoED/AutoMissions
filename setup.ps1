@@ -27,7 +27,7 @@ function Fail($msg) { Write-Host "ERRO: $msg" -ForegroundColor Red; exit 1 }
 
 # --- Resolve diretorio e URL conforme a plataforma ---------------------------
 if ($Plataforma -eq "CoreBypass") {
-    # Injeção direta no core do Discord — não precisa de repo nem pnpm.
+    # Injecao direta no core do Discord - nao precisa de repo nem pnpm.
     $BASE_DIR = ""
     $REPO_URL = ""
 } elseif ($Plataforma -eq "BetterCord") {

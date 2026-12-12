@@ -1,5 +1,5 @@
-# Auto Missions — instalador ONLINE (Windows)
-# Feito por PyTao — https://github.com/VascoED/AutoMissions
+# Auto Missions - instalador ONLINE (Windows)
+# Feito por PyTao - https://github.com/VascoED/AutoMissions
 #
 # UM COMANDO:
 #   powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.ps1 | iex"
@@ -53,7 +53,7 @@ function Warn($msg) { Write-Host "AVISO: $msg" -ForegroundColor DarkYellow }
 
 # --- Menu de acao -------------------------------------------------------------
 Write-Host ""
-Write-Host "=== Auto Missions — instalador online ===" -ForegroundColor Cyan
+Write-Host "=== Auto Missions - instalador online ===" -ForegroundColor Cyan
 Write-Host "  1) Instalar"
 Write-Host "  2) Atualizar"
 Write-Host "  3) Desinstalar"
