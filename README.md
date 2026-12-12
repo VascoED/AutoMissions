@@ -1,29 +1,40 @@
 [![GPL-3.0 License](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.txt)
 
-# auto-missions-vencord
+# Auto Missions — Vencord / BetterCord / Console
 
-Plugin Vencord que completa automaticamente as missões (Quests) do Discord com dashboard integrado.
+Plugin que completa automaticamente as missões (Quests) do Discord, com dashboard integrado.
+Feito por **PyTao** — https://github.com/VascoED/AutoMissions
 
 ![Dashboard (placeholder)](docs/dashboard-placeholder.png)
 
 ## ✨ Funcionalidades
 
 - Conclui automaticamente os 5 tipos de Quest: `WATCH_VIDEO`, `WATCH_VIDEO_ON_MOBILE`, `PLAY_ON_DESKTOP`, `STREAM_ON_DESKTOP`, `PLAY_ACTIVITY`
-- Fila: processa uma missão por vez e parte para a próxima ao terminar
+- Fila: processa uma missão por vez e chama `doJob()` de novo ao terminar
 - Dashboard em tempo real dentro do próprio Discord (missão atual, barra de progresso, histórico e logs)
 - Contador persistente de missões concluídas + histórico das últimas 100
 - Painel de configurações com Iniciar/Parar e botão "Abrir Dashboard"
-- Funciona no Vencord, BetterCord e via injeção de JavaScript no console (mesma lógica Auto Missions do PyTao)
+- Mesma lógica da source injetada no console (`source/base.js`), adaptada às APIs do Vencord
+
+## 🧩 Plataformas
+
+| Plataforma | Como usar |
+| --- | --- |
+| **Vencord** | `powershell -ExecutionPolicy Bypass -File setup.ps1` ou `bash setup.sh` |
+| **BetterCord** | `powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord` ou `bash setup.sh BetterCord` |
+| **Console (sem mod)** | Cole `source/base.js` no console do Discord (`Ctrl+Shift+I`) |
+
+Detalhes em [platforms/README.md](platforms/README.md).
 
 ## 📦 Instalação
 
-### Windows (automático)
+### Windows
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-### Linux / macOS (automático)
+### Linux / macOS
 
 ```bash
 bash setup.sh
@@ -31,10 +42,10 @@ bash setup.sh
 
 ### Manual
 
-1. Clone este repositório.
-2. Copie `autoMissions/` para `Vencord/src/userplugins/autoMissions/`.
-3. Rode `pnpm build` na raiz do Vencord.
-4. Reinicie o Discord com Vencord.
+1. Clone https://github.com/VascoED/AutoMissions.git
+2. Copie `autoMissions/` para `Vencord/src/userplugins/autoMissions/`
+3. Rode `pnpm build` na raiz do Vencord
+4. Reinicie o Discord com Vencord
 
 ## 🎮 Uso
 
@@ -46,9 +57,10 @@ bash setup.sh
 ## ⚠️ Avisos
 
 - **Auto-missões podem violar os Termos de Serviço do Discord.** Use por sua conta e risco.
-- `PLAY_ON_DESKTOP` e `STREAM_ON_DESKTOP` **requerem o aplicativo desktop** (`DiscordNative`); no navegador, a quest é pulada com aviso no log.
+- `PLAY_ON_DESKTOP` e `STREAM_ON_DESKTOP` **requerem o app desktop** (`DiscordNative`); no navegador, a quest é pulada com aviso no log.
 - `STREAM_ON_DESKTOP` precisa de **alguém na call** para que o heartbeat seja enviado.
 - Sempre restaure os patches (o plugin já faz isso em `finally`).
+- Dentro do Vencord/BetterCord **não** use `webpackChunkdiscord_app` — use apenas `findStoreLazy`/`findByPropsLazy`.
 
 ## 🛠️ Desenvolvimento
 
@@ -58,20 +70,10 @@ pnpm install
 pnpm build
 ```
 
-Estrutura:
-
-```
-autoMissions/
-└── index.tsx     # plugin completo (store, tasks, UI, persistência)
-docs/
-├── INSTALL.md
-└── TROUBLESHOOTING.md
-```
-
 ## 📄 Licença
 
 GPL-3.0 — veja [LICENSE](LICENSE).
 
 ## 🙏 Créditos
 
-Feito por **PyTao** — https://github.com/SEU_USUARIO/auto-missions-vencord
+Feito por **PyTao** — https://github.com/VascoED/AutoMissions

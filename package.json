@@ -2,19 +2,21 @@
   "name": "auto-missions-vencord",
   "version": "1.0.0",
   "description": "Plugin Vencord que completa missões do Discord automaticamente com dashboard.",
-  "keywords": ["vencord", "discord", "quests", "plugin", "automation"],
+  "keywords": ["vencord", "bettercord", "discord", "quests", "plugin", "automation", "pytato"],
   "license": "GPL-3.0",
-  "author": "SEU_NOME",
+  "author": "PyTao",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SEU_USUARIO/auto-missions-vencord.git"
+    "url": "https://github.com/VascoED/AutoMissions.git"
   },
   "bugs": {
-    "url": "https://github.com/SEU_USUARIO/auto-missions-vencord/issues"
+    "url": "https://github.com/VascoED/AutoMissions/issues"
   },
-  "homepage": "https://github.com/SEU_USUARIO/auto-missions-vencord#readme",
+  "homepage": "https://github.com/VascoED/AutoMissions#readme",
   "scripts": {
     "setup:linux": "bash setup.sh",
-    "setup:win": "powershell -ExecutionPolicy Bypass -File setup.ps1"
+    "setup:win": "powershell -ExecutionPolicy Bypass -File setup.ps1",
+    "setup:bettercord:linux": "bash setup.sh BetterCord",
+    "setup:bettercord:win": "powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord"
   }
 }

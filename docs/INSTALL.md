@@ -1,77 +1,83 @@
-# Guia de instalação — AutoMissions
+# Guia de instalação — Auto Missions (PyTao)
+
+Repositório: https://github.com/VascoED/AutoMissions
 
 ## Pré-requisitos
 
 - [Git](https://git-scm.com/downloads)
 - [Node.js](https://nodejs.org/) **18 ou superior**
 - [pnpm](https://pnpm.io/installation) (o script instala automaticamente via `corepack`)
-- [Vencord](https://github.com/Vendicated/Vencord) instalado (o script clona se não existir)
-- Discord com Vencord injetado
+- Vencord ou BetterCord (o script clona se não existir)
 
 ---
 
 ## Instalação automatizada
 
-### Windows
-
-Abra o PowerShell na pasta do projeto e execute:
+### Windows — Vencord (padrão)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-### Linux / macOS
+### Windows — BetterCord
 
-Abra o terminal na pasta do projeto e execute:
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord
+```
+
+### Linux / macOS — Vencord (padrão)
 
 ```bash
 bash setup.sh
 ```
 
+### Linux / macOS — BetterCord
+
+```bash
+bash setup.sh BetterCord
+```
+
 O script irá:
 
 1. Verificar `git`, `node >= 18` e `pnpm` (ativando `corepack` se necessário)
-2. Clonar o Vencord em `../Vencord` caso não exista
-3. Rodar `pnpm install` no Vencord
-4. Copiar `autoMissions/` para `Vencord/src/userplugins/autoMissions`
+2. Clonar Vencord/BetterCord caso não exista
+3. Rodar `pnpm install`
+4. Copiar `autoMissions/` para `src/userplugins/autoMissions`
 5. Rodar `pnpm build`
-6. Exibir: `✅ Pronto! Inicie o Vencord e ative o plugin AutoMissions.`
+6. Exibir: `Pronto! Inicie <Plataforma> e ative o plugin AutoMissions.`
 
-Para usar outro caminho do Vencord:
+Para usar outro caminho:
 
 ```bash
 VENCORD_DIR=/caminho/para/Vencord bash setup.sh
+BETTERCORD_DIR=/caminho/para/BetterCord bash setup.sh BetterCord
 ```
 
 ```powershell
 $env:VENCORD_DIR = "C:\caminho\para\Vencord"
 .\setup.ps1
+$env:BETTERCORD_DIR = "C:\caminho\para\BetterCord"
+.\setup.ps1 -Plataforma BetterCord
 ```
 
 ---
 
 ## Instalação manual
 
-1. Clone este repositório:
+1. Clone:
 
    ```bash
-   git clone https://github.com/SEU_USUARIO/auto-missions-vencord.git
-   cd auto-missions-vencord
+   git clone https://github.com/VascoED/AutoMissions.git
+   cd AutoMissions
    ```
 
-2. Copie a pasta do plugin:
+2. Copie o plugin:
 
    ```bash
    cp -R autoMissions /caminho/para/Vencord/src/userplugins/autoMissions
    ```
 
-   No Windows:
-
-   ```powershell
-   Copy-Item -Recurse autoMissions C:\caminho\para\Vencord\src\userplugins\autoMissions
-   ```
-
-3. Compile o Vencord:
+3. Compile:
 
    ```bash
    cd /caminho/para/Vencord
@@ -79,23 +85,34 @@ $env:VENCORD_DIR = "C:\caminho\para\Vencord"
    pnpm build
    ```
 
-4. Reinicie o Discord com o Vencord injetado.
+4. Reinicie o Discord com o mod injetado.
+
+---
+
+## Console (sem Vencord/BetterCord)
+
+1. Abra o Discord (app desktop de preferência).
+2. Pressione `Ctrl+Shift+I` para abrir o console.
+3. Cole o conteúdo de `source/base.js` e pressione Enter.
+4. Os logs aparecerão no próprio console com mensagens em português.
+
+> Atenção: `source/base.js` usa `webpackChunkdiscord_app` — isso é válido apenas no console,
+> jamais dentro de um userplugin do Vencord/BetterCord.
 
 ---
 
 ## Verificação
 
 1. Abra o Discord.
-2. Vá em **Configurações (⚙️) → Vencord → Plugins**.
-3. Use a busca e digite `AutoMissions`.
-4. Confirme que a entrada **AutoMissions** aparece com a descrição:
-   _"Conclui automaticamente missões (Quests) do Discord com dashboard integrado."_
+2. Vá em **Configurações → Vencord → Plugins**.
+3. Busque por `AutoMissions`.
+4. Confirme a descrição: _"Conclui automaticamente missões (Quests) do Discord com dashboard integrado."_
 5. Ative o plugin. O console deve mostrar:
 
    ```
    [AutoMissions] [HH:MM:SS] Plugin carregado.
    ```
 
-6. Abra a página do plugin em Configurações → Vencord → Plugins → AutoMissions e clique em **Abrir Dashboard**.
+6. Clique em **Abrir Dashboard** no painel do plugin.
 
-Se o plugin não aparecer, veja [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+Se algo falhar, veja [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
