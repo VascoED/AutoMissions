@@ -51,6 +51,51 @@ function Atualizar-Repo {
 }
 function Warn($msg) { Write-Host "AVISO: $msg" -ForegroundColor DarkYellow }
 
+# --- Verificar/instalar Node.js ----------------------------------------------
+function Testar-Node {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) { return $false }
+    try {
+        $major = [int]((node -p "process.versions.node.split('.')[0]"))
+        return ($major -ge 18)
+    } catch {
+        return $false
+    }
+}
+
+function Instalar-Node {
+    Say "Node.js nao encontrado (ou versao < 18)."
+    $resposta = (Read-Host "Deseja instalar o Node.js agora? [S/n]").Trim()
+    if ($resposta -and $resposta -match '^[nN]') {
+        Warn "Instalacao do Node.js pulada. O setup pode falhar sem Node >= 18."
+        return
+    }
+
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if ($winget) {
+        Say "Instalando Node.js LTS via winget..."
+        winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) { Warn "winget falhou - tentando chocolatey..." }
+        else { Ok "Node.js instalado via winget."; return }
+    }
+
+    $choco = Get-Command choco -ErrorAction SilentlyContinue
+    if ($choco) {
+        Say "Instalando Node.js LTS via chocolatey..."
+        choco install nodejs-lts -y
+        if ($LASTEXITCODE -eq 0) { Ok "Node.js instalado via chocolatey."; return }
+    }
+
+    Say "Baixando instalador MSI do Node.js LTS..."
+    $msi = Join-Path $env:TEMP "node-lts.msi"
+    Invoke-WebRequest -Uri "https://nodejs.org/dist/latest-v22.x/node-v22.14.0-x64.msi" -OutFile $msi
+    Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$msi`" /quiet /norestart" -Wait
+    Remove-Item -Force $msi -ErrorAction SilentlyContinue
+    Ok "Instalador do Node.js concluido. Reinicie o terminal se node nao for encontrado."
+}
+
+if (-not (Testar-Node)) { Instalar-Node }
+
 # --- Menu de acao -------------------------------------------------------------
 Write-Host ""
 Write-Host "=== Auto Missions - instalador online ===" -ForegroundColor Cyan

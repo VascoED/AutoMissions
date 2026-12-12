@@ -21,6 +21,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Avatar do autor (PyTao) e link do GitHub no painel de configurações e no dashboard
 - Instalador online com menu (`install.ps1` / `install.sh`): Instalar, Atualizar ou Desinstalar e escolha da plataforma
+- Instalador online pergunta se deseja instalar o Node.js caso ele esteja ausente ou abaixo da v18 (winget/choco/MSI no Windows; apt/dnf/brew no Linux/macOS)
 - Plataforma `CoreBypass`: injeção via `discord_desktop_core` com `index.js`, `anon.js` e `base.js` persistentes (créditos: Siniatro)
 - Verificação de espaço livre em disco nos scripts (aborta abaixo de 1 GB, avisa abaixo de 2 GB)
 - Avisos reforçados: ToS do Discord, versão do pnpm divergente, plugin já instalado e diagnóstico via console

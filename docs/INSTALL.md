@@ -21,6 +21,10 @@ powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.c
 curl -fsSL https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.sh | bash
 ```
 
+Antes do menu, o instalador verifica o Node.js. Se ele estiver ausente ou abaixo da v18,
+pergunta: `Deseja instalar o Node.js agora? [S/n]`. No Windows tenta `winget`, depois
+`chocolatey` e por fim o MSI oficial; no Linux/macOS usa `apt` (NodeSource), `dnf` ou `brew`.
+
 O instalador baixa o repositório e mostra:
 
 ```

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Auto Missions — instalador ONLINE (Linux/macOS)
-# Feito por PyTao — https://github.com/VascoED/AutoMissions
+# Auto Missions - instalador ONLINE (Linux/macOS)
+# Feito por PyTao - https://github.com/VascoED/AutoMissions
 #
 # UM COMANDO:
 #   curl -fsSL https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.sh | bash
@@ -23,6 +23,36 @@ say()  { printf '%b\n' "${AMARELO}$1${SEM_COR}"; }
 ok()   { printf '%b\n' "${VERDE}$1${SEM_COR}"; }
 warn() { printf '%b\n' "${AMARELO}AVISO: $1${SEM_COR}"; }
 fail() { printf '%b\n' "${VERMELHO}ERRO: $1${SEM_COR}" >&2; exit 1; }
+
+testar_node() {
+    if ! command -v node >/dev/null 2>&1; then return 1; fi
+    local major
+    major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" || return 1
+    [ "$major" -ge 18 ] 2>/dev/null
+}
+
+instalar_node() {
+    say "Node.js nao encontrado (ou versao < 18)."
+    read -r -p "Deseja instalar o Node.js agora? [S/n] " resposta
+    case "$resposta" in
+        [nN]*) warn "Instalacao do Node.js pulada. O setup pode falhar sem Node >= 18."; return 0 ;;
+    esac
+
+    if command -v apt-get >/dev/null 2>&1; then
+        say "Instalando Node.js via apt + NodeSource..."
+        curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - || fail "Falha ao configurar NodeSource."
+        sudo apt-get install -y nodejs || fail "Falha ao instalar nodejs."
+    elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y nodejs || fail "Falha ao instalar nodejs."
+    elif command -v brew >/dev/null 2>&1; then
+        brew install node || fail "Falha ao instalar nodejs."
+    else
+        fail "Gestor de pacotes nao reconhecido. Instale o Node.js >= 18 manualmente: https://nodejs.org/"
+    fi
+    ok "Node.js instalado. Versao: $(node --version 2>/dev/null || echo 'reinicie o terminal')"
+}
+
+if ! testar_node; then instalar_node; fi
 
 baixar_repo() {
     say "Baixando Auto Missions..."
@@ -49,7 +79,7 @@ atualizar_repo() {
     fi
 }
 
-printf '%b\n' "${CIANO}=== Auto Missions — instalador online ===${SEM_COR}"
+printf '%b\n' "${CIANO}=== Auto Missions - instalador online ===${SEM_COR}"
 say "  1) Instalar"
 say "  2) Atualizar"
 say "  3) Desinstalar"
