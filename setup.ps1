@@ -8,7 +8,7 @@
 #   powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord -Uninstall
 
 param(
-    [ValidateSet("Vencord", "BetterCord")]
+    [ValidateSet("Vencord", "BetterCord", "CoreBypass")]
     [string]$Plataforma = "Vencord",
     [switch]$Uninstall
 )
@@ -26,7 +26,11 @@ function Warn($msg) { Write-Host "AVISO: $msg" -ForegroundColor DarkYellow }
 function Fail($msg) { Write-Host "ERRO: $msg" -ForegroundColor Red; exit 1 }
 
 # --- Resolve diretorio e URL conforme a plataforma ---------------------------
-if ($Plataforma -eq "BetterCord") {
+if ($Plataforma -eq "CoreBypass") {
+    # Injeção direta no core do Discord — não precisa de repo nem pnpm.
+    $BASE_DIR = ""
+    $REPO_URL = ""
+} elseif ($Plataforma -eq "BetterCord") {
     $BASE_DIR = if ($env:BETTERCORD_DIR) { $env:BETTERCORD_DIR } else { "../BetterCord" }
     $REPO_URL = "https://github.com/BetterCord/BetterCord.git"
 } else {
@@ -34,7 +38,7 @@ if ($Plataforma -eq "BetterCord") {
     $REPO_URL = "https://github.com/Vendicated/Vencord.git"
 }
 $PASTA_PLUGIN = "src/userplugins/autoMissions"
-$DESTINO = Join-Path $BASE_DIR $PASTA_PLUGIN
+$DESTINO = if ($BASE_DIR) { Join-Path $BASE_DIR $PASTA_PLUGIN } else { "" }
 
 Say "Plataforma selecionada: $Plataforma"
 
@@ -179,9 +183,61 @@ function Sincronizar-Instalacao($repoDist) {
     }
 }
 
+# --- Bypass do discord_desktop_core ------------------------------------------
+# Creditos: https://github.com/Siniatro/discord_index_core_bypass/blob/main/Bypass.md
+function Get-CoreDirs {
+    $resultados = @()
+    $raizes = @("$env:LOCALAPPDATA\Discord", "$env:LOCALAPPDATA\DiscordPTB", "$env:LOCALAPPDATA\DiscordCanary")
+    foreach ($raiz in $raizes) {
+        if (-not (Test-Path $raiz)) { continue }
+        foreach ($app in (Get-ChildItem $raiz -Directory -Filter "app-*" -ErrorAction SilentlyContinue)) {
+            $modules = Join-Path $app.FullName "modules"
+            if (-not (Test-Path $modules)) { continue }
+            foreach ($mod in (Get-ChildItem $modules -Directory -Filter "discord_desktop_core-*" -ErrorAction SilentlyContinue)) {
+                $core = Join-Path $mod.FullName "discord_desktop_core"
+                if (Test-Path (Join-Path $core "core.asar")) { $resultados += $core }
+            }
+        }
+    }
+    return $resultados
+}
+
+function Instalar-CoreBypass {
+    $dirs = Get-CoreDirs
+    if (-not $dirs) { Fail "Nenhuma pasta discord_desktop_core encontrada. Instale o Discord desktop." }
+    $anon = Join-Path ([Environment]::GetFolderPath("ApplicationData")) "anon"
+    New-Item -ItemType Directory -Force -Path $anon | Out-Null
+    Copy-Item -Force (Join-Path $SCRIPT_DIR "core-bypass\anon.js") (Join-Path $anon "anon.js")
+    Copy-Item -Force (Join-Path $SCRIPT_DIR "source\base.js") (Join-Path $anon "base.js")
+    Ok "Payload copiado para $anon"
+    foreach ($d in $dirs) {
+        Copy-Item -Force (Join-Path $SCRIPT_DIR "core-bypass\index.js") (Join-Path $d "index.js")
+        Ok "Bypass aplicado em $d"
+    }
+    Warn "Reinicie o Discord completely para carregar o anon.js."
+}
+
+function Desinstalar-CoreBypass {
+    $dirs = Get-CoreDirs
+    foreach ($d in $dirs) {
+        Set-Content -Path (Join-Path $d "index.js") -Value "module.exports = require('./core.asar');" -NoNewline
+        Ok "index.js original restaurado em $d"
+    }
+    $anon = Join-Path ([Environment]::GetFolderPath("ApplicationData")) "anon"
+    if (Test-Path $anon) {
+        Remove-Item -Recurse -Force $anon
+        Ok "Pasta anon removida: $anon"
+    }
+}
+
 # --- Desinstalacao -----------------------------------------------------------
 if ($Uninstall) {
     Say "Modo DESINSTALACAO"
+    if ($Plataforma -eq "CoreBypass") {
+        Desinstalar-CoreBypass
+        Ok "Desinstalacao concluida. Reinicie o Discord."
+        exit 0
+    }
     if (-not (Test-Path $BASE_DIR)) {
         Warn "$Plataforma nao existe em $BASE_DIR. Nada a desinstalar."
         exit 0
@@ -206,6 +262,13 @@ if ($Uninstall) {
     Sincronizar-Instalacao (Join-Path $BASE_DIR "dist")
     foreach ($inst in (Get-InstalacoesDiscord)) { Desabilitar-Plugin $inst.UserData }
     Ok "Desinstalacao concluida. Reinicie o Discord."
+    exit 0
+}
+
+if ($Plataforma -eq "CoreBypass") {
+    Warn "Auto-missoes podem violar os Termos de Servico do Discord. Use por sua conta e risco."
+    Instalar-CoreBypass
+    Ok "Pronto! Injecao via discord_desktop_core instalada."
     exit 0
 }
 

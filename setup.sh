@@ -35,8 +35,12 @@ case "$PLATAFORMA" in
         BASE_DIR="${BETTERCORD_DIR:-../BetterCord}"
         REPO_URL="https://github.com/BetterCord/BetterCord.git"
         ;;
+    CoreBypass)
+        BASE_DIR=""
+        REPO_URL=""
+        ;;
     *)
-        fail "Plataforma desconhecida: $PLATAFORMA (use Vencord ou BetterCord)."
+        fail "Plataforma desconhecida: $PLATAFORMA (use Vencord, BetterCord ou CoreBypass)."
         ;;
 esac
 
@@ -69,9 +73,70 @@ testar_espaco() {
 }
 testar_espaco "$SCRIPT_DIR" 2
 
+# --- Bypass do discord_desktop_core ------------------------------------------
+# Creditos: https://github.com/Siniatro/discord_index_core_bypass/blob/main/Bypass.md
+descobrir_core_dirs() {
+    local raizes
+    if [ "$(uname)" = "Darwin" ]; then
+        raizes=("$HOME/Library/Application Support/discord" "$HOME/Library/Application Support/discordptb" "$HOME/Library/Application Support/discordcanary")
+    else
+        raizes=("$HOME/.var/app/com.discordapp.Discord/config/discord" "$HOME/.var/app/com.discordapp.DiscordPTB/config/discordptb" "$HOME/.var/app/com.discordapp.DiscordCanary/config/discordcanary")
+        raizes+=("$HOME/snap/discord/current/.config/discord" "$HOME/snap/discordptb/current/.config/discordptb" "$HOME/snap/discordcanary/current/.config/discordcanary")
+    fi
+    for raiz in "${raizes[@]}"; do
+        [ -d "$raiz" ] || continue
+        for app in "$raiz"/app-*; do
+            [ -d "$app/modules" ] || continue
+            for mod in "$app"/modules/discord_desktop_core-*; do
+                [ -f "$mod/discord_desktop_core/core.asar" ] && printf '%s\n' "$mod/discord_desktop_core"
+            done
+        done
+    done
+}
+
+anon_dir() {
+    if [ -n "${APPDATA:-}" ]; then printf '%s/anon' "$APPDATA"; else printf '%s/anon' "$HOME"; fi
+}
+
+instalar_core_bypass() {
+    local dirs
+    dirs="$(descobrir_core_dirs)"
+    [ -n "$dirs" ] || fail "Nenhuma pasta discord_desktop_core encontrada. Instale o Discord desktop."
+    local anon
+    anon="$(anon_dir)"
+    mkdir -p "$anon"
+    cp -f "$SCRIPT_DIR/core-bypass/anon.js" "$anon/anon.js"
+    cp -f "$SCRIPT_DIR/source/base.js" "$anon/base.js"
+    ok "Payload copiado para $anon"
+    while IFS= read -r d; do
+        [ -n "$d" ] || continue
+        cp -f "$SCRIPT_DIR/core-bypass/index.js" "$d/index.js"
+        ok "Bypass aplicado em $d"
+    done <<< "$dirs"
+    warn "Reinicie o Discord completamente para carregar o anon.js."
+}
+
+desinstalar_core_bypass() {
+    local dirs
+    dirs="$(descobrir_core_dirs)"
+    while IFS= read -r d; do
+        [ -n "$d" ] || continue
+        printf '%s' "module.exports = require('./core.asar');" > "$d/index.js"
+        ok "index.js original restaurado em $d"
+    done <<< "$dirs"
+    local anon
+    anon="$(anon_dir)"
+    [ -d "$anon" ] && rm -rf "$anon" && ok "Pasta anon removida: $anon"
+}
+
 # --- Desinstalacao -----------------------------------------------------------
 if [ "$DESINSTALAR" -eq 1 ]; then
     say "Modo DESINSTALACAO"
+    if [ "$PLATAFORMA" = "CoreBypass" ]; then
+        desinstalar_core_bypass
+        ok "Desinstalacao concluida. Reinicie o Discord."
+        exit 0
+    fi
     if [ ! -d "$BASE_DIR" ]; then
         warn "$Plataforma nao existe em $BASE_DIR. Nada a desinstalar."
         exit 0
@@ -86,6 +151,13 @@ if [ "$DESINSTALAR" -eq 1 ]; then
     say "Recompilando $Plataforma para aplicar a remocao..."
     (cd "$BASE_DIR" && pnpm build) || warn "pnpm build falhou apos a remocao. Verifique manualmente."
     ok "Desinstalacao concluida. Reinicie o Discord."
+    exit 0
+fi
+
+if [ "$PLATAFORMA" = "CoreBypass" ]; then
+    warn "Auto-missoes podem violar os Termos de Servico do Discord. Use por sua conta e risco."
+    instalar_core_bypass
+    ok "Pronto! Injeção via discord_desktop_core instalada."
     exit 0
 fi
 
