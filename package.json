@@ -17,6 +17,10 @@
     "setup:linux": "bash setup.sh",
     "setup:win": "powershell -ExecutionPolicy Bypass -File setup.ps1",
     "setup:bettercord:linux": "bash setup.sh BetterCord",
-    "setup:bettercord:win": "powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord"
+    "setup:bettercord:win": "powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord",
+    "setup:corebypass:linux": "bash setup.sh CoreBypass",
+    "setup:corebypass:win": "powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma CoreBypass",
+    "install:linux": "curl -fsSL https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.sh | bash",
+    "install:win": "powershell -ExecutionPolicy Bypass -Command \"irm https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.ps1 | iex\""
   }
 }

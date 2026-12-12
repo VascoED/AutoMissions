@@ -22,11 +22,25 @@ Feito por **PyTao** — https://github.com/VascoED/AutoMissions
 | --- | --- |
 | **Vencord** | `powershell -ExecutionPolicy Bypass -File setup.ps1` ou `bash setup.sh` |
 | **BetterCord** | `powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma BetterCord` ou `bash setup.sh BetterCord` |
+| **Bypass no `discord_desktop_core`** | `setup.ps1 -Plataforma CoreBypass` / `bash setup.sh CoreBypass` | Injeta `source/base.js` via `anon.js` no core do Discord. Créditos: [Siniatro](https://github.com/Siniatro/discord_index_core_bypass/blob/main/Bypass.md) |
 | **Console (sem mod)** | Cole `source/base.js` no console do Discord (`Ctrl+Shift+I`) |
 
 Detalhes em [platforms/README.md](platforms/README.md).
 
 ## 📦 Instalação
+
+### ⚡ Um comando (online, com menu)
+
+Baixa tudo e pergunta **Instalar / Atualizar / Desinstalar** e depois a plataforma
+(**Vencord / BetterCord / Bypass no core do Discord**):
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.ps1 | iex"
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.sh | bash
+```
 
 ### Windows
 

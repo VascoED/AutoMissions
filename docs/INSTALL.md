@@ -11,6 +11,23 @@ Repositório: https://github.com/VascoED/AutoMissions
 
 ---
 
+## Instalação online (um comando, com menu)
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.ps1 | iex"
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VascoED/AutoMissions/main/install.sh | bash
+```
+
+O instalador baixa o repositório e mostra:
+
+```
+1) Instalar   2) Atualizar   3) Desinstalar   0) Sair
+1) Vencord   2) BetterCord   3) Bypass no discord_desktop_core
+```
+
 ## Instalação automatizada
 
 ### Windows — Vencord (padrão)
@@ -50,6 +67,22 @@ bash setup.sh BetterCord uninstall
 ```
 
 A desinstalação remove `src/userplugins/autoMissions` e recompila o mod para aplicar a mudança.
+
+### Bypass no `discord_desktop_core` (injeção)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma CoreBypass
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Plataforma CoreBypass -Uninstall
+```
+
+```bash
+bash setup.sh CoreBypass
+bash setup.sh CoreBypass uninstall
+```
+
+Instala o loader `index.js`, o `anon.js` e o `base.js` em `%APPDATA%\anon` / `~/anon`.
+Funciona em Stable, PTB e Canary. Créditos pela descoberta:
+[Siniatro/discord_index_core_bypass — Bypass.md](https://github.com/Siniatro/discord_index_core_bypass/blob/main/Bypass.md).
 
 > O script **verifica o espaço livre em disco** antes de clonar/compilar. Abaixo de 1 GB ele aborta; entre 1 e 2 GB ele avisa. Também avisa se a versão do `pnpm` diferir da pedida pelo projeto, se o plugin já estiver instalado (será substituído) e sobre os Termos de Serviço do Discord.
 
