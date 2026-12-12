@@ -274,6 +274,9 @@ const ApplicationStreamingStore = findStoreLazy("ApplicationStreamingStore");
 const ChannelStore = findStoreLazy("ChannelStore");
 const GuildChannelStore = findStoreLazy("GuildChannelStore");
 const API = findByPropsLazy("get", "post");
+// O Vencord localiza o RestAPI por m -> m.del && m.put. Um findByPropsLazy
+// simples ("get","post") pode cair num modulo auxiliar; este e mais estrito.
+const APIReal = findByPropsLazy("get", "post", "put", "del", "patch");
 
 /** Diagnostico: mostra no console quais stores o Discord conseguiu resolver. */
 function diagnosticar(): void {
@@ -575,16 +578,26 @@ async function jobPlayOnDesktop(q: Quest): Promise<void> {
     });
 
     let appData: { name?: string; executables?: Array<{ os?: string; name?: string }> } = {};
+    store.log(`Debug quest: appId=${appId}, configVersion=${q.config?.configVersion}, task=${JSON.stringify(taskData(q, "PLAY_ON_DESKTOP")).slice(0, 300)}`);
     try {
-        const res = (await API.get({
-            url: `/applications/public?application_ids=${appId}`,
-        })) as ApiResponse;
-        appData = res.body?.[0] ?? {};
+        const urlApp = `/applications/public?application_ids=${appId}`;
+        const res = (await API.get({ url: urlApp })) as ApiResponse;
+        store.log(`Debug applications/public (API): ${JSON.stringify(res?.body).slice(0, 300)}`);
+        let resReal: ApiResponse | null = null;
+        try {
+            resReal = (await APIReal.get({ url: urlApp })) as ApiResponse;
+            store.log(`Debug applications/public (APIReal): ${JSON.stringify(resReal?.body).slice(0, 300)}`);
+        } catch (err) {
+            store.log(`Debug APIReal falhou: ${String(err)}`);
+        }
+        appData = (resReal?.body?.[0] ?? res?.body?.[0] ?? {}) as typeof appData;
     } catch (err) {
         store.log(`Falha ao buscar aplicação ${appId}: ${String(err)}`);
     }
 
-    const appName = appData.name ?? "AutoMissions";
+    // Se /applications/public nao responder, usa o nome da propria quest
+    // (ex.: "ANIIMO SEASON 2") em vez de um nome generico.
+    const appName = appData.name ?? nomeDaQuest(q);
     const exeName =
         appData.executables?.find(x => x.os === "win32")?.name?.replace(">", "") ??
         appName.replace(/[\/\\:*?"<>|]/g, "");
