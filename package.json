@@ -1,0 +1,20 @@
+{
+  "name": "auto-missions-vencord",
+  "version": "1.0.0",
+  "description": "Plugin Vencord que completa missões do Discord automaticamente com dashboard.",
+  "keywords": ["vencord", "discord", "quests", "plugin", "automation"],
+  "license": "GPL-3.0",
+  "author": "SEU_NOME",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SEU_USUARIO/auto-missions-vencord.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SEU_USUARIO/auto-missions-vencord/issues"
+  },
+  "homepage": "https://github.com/SEU_USUARIO/auto-missions-vencord#readme",
+  "scripts": {
+    "setup:linux": "bash setup.sh",
+    "setup:win": "powershell -ExecutionPolicy Bypass -File setup.ps1"
+  }
+}
