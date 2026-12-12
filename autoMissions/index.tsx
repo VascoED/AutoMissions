@@ -20,13 +20,30 @@ import { definePluginSettings } from "@api/Settings";
 import { DataStore } from "@api/index";
 import { Button } from "@components/Button";
 import { Flex } from "@components/Flex";
-import { Forms, FluxDispatcher } from "@webpack/common";
+import { FluxDispatcher, React, useEffect, useState } from "@webpack/common";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { ModalContent, ModalFooter, ModalHeader, ModalRoot, ModalSize, openModal } from "@utils/modal";
 import definePlugin from "@utils/types";
-import { React, useEffect, useState } from "react";
 
-const { FormTitle, FormText, FormSection } = Forms;
+/*
+ * NOTA: o Vencord atual proíbe `import ... from "react"` (plugin ban-imports).
+ * React e hooks devem vir de @webpack/common, que é a fonte canônica do mod.
+ * `Forms` tambem nao e mais exportado (@webpack/common); por isso replicamos
+ * os tres componentes basicos localmente, mantendo a mesma API solicitada.
+ */
+
+const FormTitle = ({ children }: { children?: React.ReactNode }) => (
+    <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>{children}</div>
+);
+
+const FormText = ({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) => (
+    <div style={{ fontSize: 14, marginBottom: 4, ...style }}>{children}</div>
+);
+
+const FormSection = ({ children }: { children?: React.ReactNode }) => (
+    <div style={{ marginBottom: 20 }}>{children}</div>
+);
+
 
 /**
  * Declaração mínima do global do app desktop.
@@ -863,7 +880,13 @@ function MissaoAtual({ stats }: { stats: Stats }): React.ReactElement | null {
     );
 }
 
-export function DashboardModal({ rootProps }: { rootProps: React.ComponentProps<typeof ModalRoot> }): React.ReactElement {
+/** Props repassadas pelo openModal ao ModalRoot (tipo interno do Discord). */
+interface ModalRootProps {
+    onClose: () => void;
+    [chave: string]: unknown;
+}
+
+export function DashboardModal({ rootProps }: { rootProps: ModalRootProps }): React.ReactElement {
     const stats = useStats();
 
     return (
@@ -907,7 +930,7 @@ export function DashboardModal({ rootProps }: { rootProps: React.ComponentProps<
             <ModalFooter>
                 <Flex gap={8}>
                     <Button
-                        variant={stats.running ? "danger" : "primary"}
+                        variant={stats.running ? "dangerPrimary" : "primary"}
                         onClick={() => (stats.running ? stopJobs() : startJobs())}
                     >
                         {stats.running ? "Parar" : "Iniciar"}
@@ -934,7 +957,7 @@ export function SettingsPanel(): React.ReactElement {
 
             <Flex gap={8} style={{ marginTop: 16 }}>
                 <Button
-                    variant={stats.running ? "danger" : "primary"}
+                    variant={stats.running ? "dangerPrimary" : "primary"}
                     onClick={() => (stats.running ? stopJobs() : startJobs())}
                 >
                     {stats.running ? "Parar" : "Iniciar"}
