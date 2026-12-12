@@ -8,6 +8,9 @@
 | Plugin não aparece na lista | Caminho errado ou build não executado | Verifique se existe `src/userplugins/autoMissions/index.tsx` no Vencord e rode `pnpm build` |
 | Dashboard não atualiza | Modal montou com estado antigo | Feche e reabra o modal; o store emite mudanças para subscribers ativos |
 | Erro `DiscordNative is not defined` | Execução fora do app desktop | Rode o plugin dentro do aplicativo desktop do Discord |
+| `Cannot import from react` no build | Vencord moderno proíbe `import from "react"` | Use `React, useEffect, useState` de `@webpack/common` |
+| `No matching export ... Forms` | `Forms` não existe mais em `@webpack/common` | Use os componentes locais `FormTitle`/`FormText`/`FormSection` do `index.tsx` |
+| `Unexpected token '}'` no `setup.ps1` | Emojis/literais UTF-8 sem BOM no Windows PowerShell 5.1 | Use o `setup.ps1` atualizado (sem emojis e com `[Console]::OutputEncoding = UTF8`) |
 | `STREAM_ON_DESKTOP` não recebe heartbeat | Nenhuma pessoa na chamada de voz | Entre em uma call com outro usuário e reative o plugin |
 | Contador volta a zero ao reiniciar | `DataStore` não persistiu ou chaves divergentes | Confira se as chaves `autoMissions.completedCount` e `autoMissions.history` estão intactas |
 | Logs pararam de aparecer | Loop interrompido por `abort` | Clique em **Iniciar** no dashboard ou no painel de configurações |
