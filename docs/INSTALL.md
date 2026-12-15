@@ -97,7 +97,7 @@ O script irá:
 3. Rodar `pnpm install`
 4. Copiar `autoMissions/` para `src/userplugins/autoMissions`
 5. Rodar `pnpm build`
-6. Exibir: `Pronto! Inicie <Plataforma> e ative o plugin AutoMissions.`
+6. Sincronizar o bundle com o caminho indicado pelo `app.asar`, habilitar o plugin e exibir o aviso de reinício.
 
 Para usar outro caminho:
 
@@ -156,11 +156,11 @@ $env:BETTERCORD_DIR = "C:\caminho\para\BetterCord"
 
 ## Verificação
 
-1. Abra o Discord.
+1. Abra o Discord após reiniciar todos os processos.
 2. Vá em **Configurações → Vencord → Plugins**.
 3. Busque por `AutoMissions`.
-4. Confirme a descrição: _"Conclui automaticamente missões (Quests) do Discord com dashboard integrado."_
-5. Ative o plugin. O console deve mostrar:
+4. Confirme que o plugin está habilitado e que a descrição é _"Conclui automaticamente missões (Quests) do Discord com dashboard integrado."_
+5. O console deve mostrar:
 
    ```
    [AutoMissions] [HH:MM:SS] Plugin carregado.

@@ -20,6 +20,7 @@ import { definePluginSettings } from "@api/Settings";
 import { DataStore } from "@api/index";
 import { Button, LinkButton } from "@components/Button";
 import { Flex } from "@components/Flex";
+import { Text } from "@components/Text";
 import { FluxDispatcher, React, useEffect, useState } from "@webpack/common";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { ModalContent, ModalFooter, ModalHeader, ModalRoot, ModalSize, openModal } from "@utils/modal";
@@ -33,11 +34,15 @@ import definePlugin from "@utils/types";
  */
 
 const FormTitle = ({ children }: { children?: React.ReactNode }) => (
-    <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>{children}</div>
+    <Text tag="h3" size="lg" weight="semibold" style={{ marginBottom: 6 }}>
+        {children}
+    </Text>
 );
 
 const FormText = ({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) => (
-    <div style={{ fontSize: 14, marginBottom: 4, ...style }}>{children}</div>
+    <Text size="sm" style={{ marginBottom: 4, ...style }}>
+        {children}
+    </Text>
 );
 
 const FormSection = ({ children }: { children?: React.ReactNode }) => (

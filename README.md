@@ -75,7 +75,7 @@ O script verifica espaço em disco, emite avisos (ToS, versão do pnpm, plugin j
 
 ## 🎮 Uso
 
-1. Vá em **Configurações → Vencord → Plugins** e ative **AutoMissions**.
+1. Vá em **Configurações → Vencord → Plugins** e confirme que **AutoMissions** está habilitado (o instalador faz isso automaticamente).
 2. O plugin inicia automaticamente 3 segundos após o carregamento.
 3. Clique em **Abrir Dashboard** no painel do plugin para acompanhar.
 4. Use **Iniciar** / **Parar** para controlar a automação.
@@ -103,3 +103,5 @@ GPL-3.0 — veja [LICENSE](LICENSE).
 ## 🙏 Créditos
 
 Feito por **PyTao** — https://github.com/VascoED/AutoMissions
+
+Contribuição para instalação Linux por **Xenoura** — https://github.com/xenoura

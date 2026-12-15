@@ -73,6 +73,147 @@ testar_espaco() {
 }
 testar_espaco "$SCRIPT_DIR" 2
 
+# --- Descobre onde o Discord realmente carrega o Vencord ---------------------
+descobrir_instalacoes_discord() {
+    local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+    local raizes=(
+        "$config_dir/discord"
+        "$config_dir/discordptb"
+        "$config_dir/discordcanary"
+        "$HOME/.var/app/com.discordapp.Discord/config/discord"
+        "$HOME/.var/app/com.discordapp.DiscordPTB/config/discordptb"
+        "$HOME/.var/app/com.discordapp.DiscordCanary/config/discordcanary"
+        "$HOME/snap/discord/current/.config/discord"
+        "$HOME/snap/discordptb/current/.config/discordptb"
+        "$HOME/snap/discordcanary/current/.config/discordcanary"
+        "$HOME/Library/Application Support/discord"
+        "$HOME/Library/Application Support/discordptb"
+        "$HOME/Library/Application Support/discordcanary"
+    )
+
+    local raiz app asar patcher dist user_data
+    for raiz in "${raizes[@]}"; do
+        [ -d "$raiz" ] || continue
+        for app in "$raiz"/app-*; do
+            [ -d "$app" ] || continue
+            asar="$app/resources/app.asar"
+            [ -f "$asar" ] || continue
+            patcher="$(grep -aEo 'require\("[^"]*patcher\.js"\)' "$asar" 2>/dev/null | head -n 1 | sed -E 's/^require\("([^"]+)"\)$/\1/' || true)"
+            [ -n "$patcher" ] || continue
+            dist="$(dirname "$patcher")"
+            user_data="$(dirname "$dist")"
+            printf '%s\t%s\t%s\t%s\t%s\n' \
+                "$patcher" "$dist" "$user_data" "$(basename "$app")" "$(basename "$raiz")"
+        done
+    done
+}
+
+# Plugins novos vem desabilitados nesta versao do Vencord.
+configurar_plugin() {
+    local user_data="$1"
+    local habilitado="$2"
+    local settings="$user_data/settings/settings.json"
+    local resultado
+
+    if [ ! -f "$settings" ]; then
+        warn "settings.json nao encontrado em $settings - habilite o plugin manualmente."
+        return
+    fi
+
+    if ! resultado="$(node - "$settings" "$habilitado" <<'NODE'
+const fs = require("fs");
+
+const settingsPath = process.argv[2];
+const enabled = process.argv[3] === "true";
+const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+
+if (!settings.plugins || typeof settings.plugins !== "object" || Array.isArray(settings.plugins)) {
+    settings.plugins = {};
+}
+
+const plugin = settings.plugins.AutoMissions;
+if (plugin && plugin.enabled === enabled) {
+    console.log("already");
+} else {
+    settings.plugins.AutoMissions = { ...(plugin || {}), enabled };
+    fs.writeFileSync(settingsPath, `${JSON.stringify(settings, null, 4)}\n`);
+    console.log("updated");
+}
+NODE
+    )"; then
+        fail "Nao foi possivel atualizar $settings."
+    fi
+
+    if [ "$resultado" = "already" ]; then
+        if [ "$habilitado" = "true" ]; then
+            ok "AutoMissions ja estava habilitado."
+        else
+            ok "AutoMissions ja estava desabilitado."
+        fi
+    elif [ "$resultado" = "updated" ]; then
+        if [ "$habilitado" = "true" ]; then
+            ok "AutoMissions habilitado nas configuracoes do Vencord."
+        else
+            ok "AutoMissions desabilitado nas configuracoes do Vencord."
+        fi
+    else
+        fail "Resposta inesperada ao atualizar $settings: $resultado"
+    fi
+}
+
+caminho_real() {
+    (cd "$1" && pwd -P)
+}
+
+sincronizar_instalacao() {
+    local repo_dist="$1"
+    local instalacoes patcher dist user_data app base
+    local destino_dist renderer arquivo origem destino
+    local arquivos=(
+        patcher.js patcher.js.LEGAL.txt patcher.js.map
+        preload.js preload.js.map
+        renderer.js renderer.css renderer.js.LEGAL.txt renderer.js.map renderer.css.map
+        vencordDesktopMain.js vencordDesktopMain.js.LEGAL.txt vencordDesktopMain.js.map
+        vencordDesktopPreload.js vencordDesktopPreload.js.map
+        vencordDesktopRenderer.js vencordDesktopRenderer.css vencordDesktopRenderer.js.LEGAL.txt
+        vencordDesktopRenderer.js.map vencordDesktopRenderer.css.map
+    )
+
+    instalacoes="$(descobrir_instalacoes_discord)"
+    if [ -z "$instalacoes" ]; then
+        warn "nenhuma instalacao do Discord com Vencord foi encontrada - pulando sincronizacao."
+        return
+    fi
+
+    while IFS=$'\t' read -r patcher dist user_data app base; do
+        [ -n "$dist" ] || continue
+        say "Discord detectado: $base / $app"
+        say "Destino do Vencord: $dist"
+        if [ ! -d "$dist" ]; then
+            warn "diretorio nao existe: $dist"
+            continue
+        fi
+        if [ "$(caminho_real "$dist")" = "$(caminho_real "$repo_dist")" ]; then
+            ok "Destino ja e o proprio repo (dev install) - nada a copiar."
+        else
+            for arquivo in "${arquivos[@]}"; do
+                origem="$repo_dist/$arquivo"
+                destino="$dist/$arquivo"
+                [ -f "$origem" ] && cp -f "$origem" "$destino"
+            done
+            ok "Bundle sincronizado em $dist"
+        fi
+
+        configurar_plugin "$user_data" "true"
+        renderer="$dist/renderer.js"
+        if [ -f "$renderer" ] && grep -aq "AutoMissions" "$renderer"; then
+            ok "Confirmado: AutoMissions esta no renderer.js do Discord."
+        else
+            warn "AutoMissions NAO apareceu no renderer.js - verifique o build."
+        fi
+    done <<< "$instalacoes"
+}
+
 # --- Bypass do discord_desktop_core ------------------------------------------
 # Creditos: https://github.com/Siniatro/discord_index_core_bypass/blob/main/Bypass.md
 descobrir_core_dirs() {
@@ -150,6 +291,10 @@ if [ "$DESINSTALAR" -eq 1 ]; then
     ok "Plugin removido."
     say "Recompilando $Plataforma para aplicar a remocao..."
     (cd "$BASE_DIR" && pnpm build) || warn "pnpm build falhou apos a remocao. Verifique manualmente."
+    sincronizar_instalacao "$BASE_DIR/dist"
+    while IFS=$'\t' read -r patcher dist user_data app base; do
+        [ -n "$user_data" ] && configurar_plugin "$user_data" "false"
+    done <<< "$(descobrir_instalacoes_discord)"
     ok "Desinstalacao concluida. Reinicie o Discord."
     exit 0
 fi
@@ -227,5 +372,9 @@ fi
 say "Compilando $PLATAFORMA ..."
 (cd "$BASE_DIR" && pnpm build) || fail "pnpm build falhou. Veja docs/TROUBLESHOOTING.md."
 
-ok "Pronto! Inicie $PLATAFORMA e ative o plugin AutoMissions."
+# IMPORTANTE: copiar o bundle para onde o Discord realmente le
+sincronizar_instalacao "$BASE_DIR/dist"
+
+ok "Pronto! Inicie $PLATAFORMA. O plugin AutoMissions foi habilitado."
+warn "Reinicie o Discord completamente (todos os processos) para carregar o novo bundle."
 warn "Abra o console (Ctrl+Shift+I) e procure por [AutoMissions] para diagnosticar."
