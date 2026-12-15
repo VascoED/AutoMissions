@@ -24,4 +24,4 @@
 - Abra o console do Discord (`Ctrl+Shift+I`) e filtre por `[AutoMissions]` para acompanhar os logs.
 - O plugin usa `abort` cooperativo: ao clicar em **Parar**, os loops terminam no próximo ciclo.
 - Sempre que alterar `index.tsx`, rode `pnpm build` na raiz do Vencord e reinicie o Discord.
-- Para reportar bugs, abra uma issue em: https://github.com/SEU_USUARIO/auto-missions-vencord/issues
+- Para reportar bugs, abra uma issue em: https://github.com/VascoED/AutoMissions/issues

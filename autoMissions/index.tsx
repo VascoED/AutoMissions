@@ -12,7 +12,7 @@
  * Veja a GNU General Public License para mais detalhes:
  * https://www.gnu.org/licenses/gpl-3.0.txt
  *
- * GitHub: https://github.com/SEU_USUARIO/auto-missions-vencord
+ * GitHub: https://github.com/VascoED/AutoMissions
  * Source original (injeção no console): source/base.js
  */
 
