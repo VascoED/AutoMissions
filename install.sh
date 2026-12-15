@@ -24,6 +24,17 @@ ok()   { printf '%b\n' "${VERDE}$1${SEM_COR}"; }
 warn() { printf '%b\n' "${AMARELO}AVISO: $1${SEM_COR}"; }
 fail() { printf '%b\n' "${VERMELHO}ERRO: $1${SEM_COR}" >&2; exit 1; }
 
+perguntar() {
+    local prompt="$1"
+    local resposta
+
+    if [ ! -r /dev/tty ]; then
+        fail "Nao foi possivel acessar o terminal interativo."
+    fi
+    IFS= read -r -p "$prompt" resposta < /dev/tty || fail "Leitura da resposta interrompida."
+    printf '%s' "$resposta"
+}
+
 testar_node() {
     if ! command -v node >/dev/null 2>&1; then return 1; fi
     # `node --version` e mais robusto que `node -p` (escape de aspas).
@@ -36,7 +47,7 @@ testar_node() {
 
 instalar_node() {
     say "Node.js nao encontrado (ou versao < 18)."
-    read -r -p "Deseja instalar o Node.js agora? [S/n] " resposta
+    resposta="$(perguntar "Deseja instalar o Node.js agora? [S/n] ")"
     case "$resposta" in
         [nN]*) warn "Instalacao do Node.js pulada. O setup pode falhar sem Node >= 18."; return 0 ;;
     esac
@@ -85,7 +96,7 @@ say "  1) Instalar"
 say "  2) Atualizar"
 say "  3) Desinstalar"
 say "  0) Sair"
-read -r -p "Escolha uma opcao: " acao
+acao="$(perguntar "Escolha uma opcao: ")"
 
 [ "$acao" = "0" ] && { say "Saindo."; exit 0; }
 case "$acao" in
@@ -97,7 +108,7 @@ printf '%b\n' "${CIANO}=== Plataforma ===${SEM_COR}"
 say "  1) Vencord"
 say "  2) BetterCord"
 say "  3) Bypass no discord_desktop_core (injecao)"
-read -r -p "Escolha uma opcao: " platOp
+platOp="$(perguntar "Escolha uma opcao: ")"
 
 case "$platOp" in
     1) plataforma="Vencord" ;;
